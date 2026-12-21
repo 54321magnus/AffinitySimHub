@@ -413,7 +413,8 @@ namespace Affinity
                 new LeMansUltimateProfile(),
                 new ProjectMotorRacingProfile(),
                 new RFactor2Profile(),
-                new RaceRoomProfile()
+                new RaceRoomProfile(),
+                new RichardBurnsRallyProfile()
             });
         }
 
