@@ -586,7 +586,7 @@ namespace Affinity.Tests
             PluginManager pluginManager = CreatePluginManager();
             Guid sessionId = Guid.NewGuid();
             TestStatusData status = CreateStatus(0, 1000.0, 100.0, 50.0);
-            status.RawData = new { PlayerNativeTelemetry = new { mVehicleModel = System.Text.Encoding.UTF8.GetBytes("Porsche 963\0") } };
+            status.RawData = new { PlayerNativeTelemetry = new { mVehicleModel = System.Text.Encoding.UTF8.GetBytes("Porsche 963. !\0") } };
             SetProperty(status, "CarModel", "Proton Competition 2025");
             GameData data = CreateGameData(status, sessionId);
             SetMemberValue(data, "GameName", "LMU");
@@ -596,7 +596,8 @@ namespace Affinity.Tests
             string initialContext = GetPrivateField<string>(plugin, "_activeContextKey");
             Assert.IsTrue(initialContext.StartsWith("LMU|Porsche 963|", StringComparison.Ordinal));
 
-            // The same model remains the same context even if its livery name changes.
+            // The same model remains the same context even if its livery and trailing punctuation change.
+            status.RawData = new { PlayerNativeTelemetry = new { mVehicleModel = System.Text.Encoding.UTF8.GetBytes("Porsche 963\0") } };
             SetProperty(status, "CarModel", "Porsche Penske Motorsport");
             SetProperty(status, "TrackPositionMeters", 110.0);
             SetProperty(status, "TrackPositionPercent", 0.11);

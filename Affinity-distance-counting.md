@@ -120,9 +120,10 @@ All alias matching removes non-alphanumeric characters and ignores case. Profile
 The native LMU telemetry distinguishes the vehicle model (`mVehicleModel`) from the
 team/livery name (`mVehicleName`). The LMU profile probes for the model in the
 player raw telemetry at `PlayerNativeTelemetry.mVehicleModel` (a 30-byte array
-in SimHub 9.13.13). A non-empty decoded model is used for persisted
-car identity, not just the displayed label. If no usable model is available,
-the existing SimHub `CarModel` fallback still works.
+in SimHub 9.13.13). Leading whitespace and trailing whitespace/punctuation
+are removed from the decoded model, preserving punctuation within the name.
+A usable model is used for persisted car identity, not just the displayed label.
+If no usable model remains, the existing SimHub `CarModel` fallback still works.
 
 Optional LMU debug logs include the original SimHub name and resolved native model name.
 The member layout and populated value were confirmed with a standalone live SimHub

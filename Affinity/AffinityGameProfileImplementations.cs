@@ -340,6 +340,14 @@ namespace Affinity
             }
 
             model = System.Text.Encoding.UTF8.GetString(bytes, 0, length).Trim();
+            int modelLength = model.Length;
+            while (modelLength > 0 &&
+                (char.IsWhiteSpace(model[modelLength - 1]) || char.IsPunctuation(model[modelLength - 1])))
+            {
+                modelLength--;
+            }
+
+            model = model.Substring(0, modelLength);
             return model.Length > 0 &&
                 !string.Equals(model, "Unknown Car", StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(model, "Unknown", StringComparison.OrdinalIgnoreCase);

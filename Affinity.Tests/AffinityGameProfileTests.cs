@@ -591,6 +591,25 @@ namespace Affinity.Tests
         }
 
         [TestMethod]
+        public void ResolveCarModel_LmuTrimsTrailingWhitespaceAndPunctuation()
+        {
+            IAffinityGameProfile profile = AffinityGameProfileRegistry.CreateDefault().Resolve("LMU");
+            const string expected = "Corvette Z06 LMGT3.R";
+
+            foreach (string model in new[]
+            {
+                expected,
+                expected + ".",
+                expected + ". \t! ",
+                expected + "—. ",
+                " " + expected + ". "
+            })
+            {
+                Assert.AreEqual(expected, profile.ResolveCarModel(CreateLmuModelStatus(model), "Corvette Racing"));
+            }
+        }
+
+        [TestMethod]
         public void ResolveCarModel_LmuFallsBackWhenRawModelMissingOrUnusable()
         {
             IAffinityGameProfile profile = AffinityGameProfileRegistry.CreateDefault().Resolve("LMU");
@@ -603,7 +622,10 @@ namespace Affinity.Tests
                 new { PlayerNativeTelemetry = new { mVehicleModel = new byte[30] } },
                 new { PlayerNativeTelemetry = new { mVehicleModel = 3 } },
                 CreateLmuModelStatus(" ").RawData,
-                CreateLmuModelStatus("Unknown Car").RawData
+                CreateLmuModelStatus(" . ! ").RawData,
+                CreateLmuModelStatus("Unknown Car").RawData,
+                CreateLmuModelStatus("Unknown Car. ").RawData,
+                CreateLmuModelStatus("Unknown!").RawData
             })
             {
                 Assert.AreEqual("Iron Dames", profile.ResolveCarModel(new ProfileStatusData { RawData = raw }, "Iron Dames"));
