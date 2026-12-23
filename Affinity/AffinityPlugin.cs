@@ -625,10 +625,10 @@ namespace Affinity
                 }
 
                 string gameName = NormalizeContextValue(data.GameName, "Unknown Game");
-                string carModel = NormalizeContextValue(data.NewData.CarModel, "Unknown Car");
+                IAffinityGameProfile profile = _gameProfiles.Resolve(gameName);
+                string carModel = profile.ResolveCarModel(data.NewData, NormalizeContextValue(data.NewData.CarModel, "Unknown Car"));
                 string trackName = NormalizeContextValue(data.NewData.TrackName, "Unknown Track");
                 string trackNameWithConfig = NormalizeContextValue(data.NewData.TrackNameWithConfig, trackName);
-                IAffinityGameProfile profile = _gameProfiles.Resolve(gameName);
                 TelemetryDisposition disposition = profile.EvaluateTelemetry(new AffinityTelemetryContext
                 {
                     GameData = data,

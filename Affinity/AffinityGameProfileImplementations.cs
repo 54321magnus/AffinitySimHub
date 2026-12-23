@@ -308,6 +308,51 @@ namespace Affinity
                 string.Equals(normalizedGameName, "lemansultimate", StringComparison.Ordinal);
         }
 
+        public override string ResolveCarModel(GameReaderCommon.StatusDataBase status, string fallback)
+        {
+            return TryGetVehicleModel(status, out string model) ? model : fallback;
+        }
+
+        public override string GetDebugTelemetry(GameReaderCommon.StatusDataBase status)
+        {
+            bool found = TryGetVehicleModel(status, out string model);
+            return "lmuCarModel=\"" + (status?.CarModel ?? string.Empty) +
+                "\" lmuVehicleModel=\"" + (found ? model : "<missing>") + "\"";
+        }
+
+        private static bool TryGetVehicleModel(GameReaderCommon.StatusDataBase status, out string model)
+        {
+            model = null;
+            // SimHub 9.13.13 exposes LMUWrapV2.PlayerNativeTelemetry as TelemInfoV01,
+            // whose mVehicleModel field is a fixed-size, null-terminated byte array.
+            object raw = AffinityReplayDetector.GetRawStatusDataObject(status);
+            if (!AffinityReplayDetector.TryGetMemberValue(raw, "PlayerNativeTelemetry", out object telemetry) ||
+                !AffinityReplayDetector.TryGetMemberValue(telemetry, "mVehicleModel", out object value) ||
+                !(value is byte[] bytes) || bytes.Length == 0)
+            {
+                return false;
+            }
+
+            int length = Array.IndexOf(bytes, (byte)0);
+            if (length < 0)
+            {
+                length = bytes.Length;
+            }
+
+            model = System.Text.Encoding.UTF8.GetString(bytes, 0, length).Trim();
+            int modelLength = model.Length;
+            while (modelLength > 0 &&
+                (char.IsWhiteSpace(model[modelLength - 1]) || char.IsPunctuation(model[modelLength - 1])))
+            {
+                modelLength--;
+            }
+
+            model = model.Substring(0, modelLength);
+            return model.Length > 0 &&
+                !string.Equals(model, "Unknown Car", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(model, "Unknown", StringComparison.OrdinalIgnoreCase);
+        }
+
         public override TelemetryDisposition EvaluateTelemetry(AffinityTelemetryContext context)
         {
             TelemetryDisposition disposition = base.EvaluateTelemetry(context);
