@@ -717,6 +717,35 @@ namespace Affinity.Tests
         }
 
         [TestMethod]
+        public void DataUpdate_UsesResolvedLmuModelForLiveContextAndMileage()
+        {
+            AffinityPlugin plugin = new AffinityPlugin();
+            PluginManager pluginManager = CreatePluginManager();
+            Guid sessionId = Guid.NewGuid();
+            TestStatusData status = CreateStatus(0, 1000.0, 100.0, 50.0);
+            status.RawData = new { PlayerNativeTelemetry = new { mVehicleModel = System.Text.Encoding.UTF8.GetBytes("Porsche 963. !\0") } };
+            SetProperty(status, "CarModel", "Proton Competition 2025");
+            GameData data = CreateGameData(status, sessionId);
+            SetMemberValue(data, "GameName", "LMU");
+
+            plugin.DataUpdate(pluginManager, ref data);
+            Assert.AreEqual("Porsche 963", plugin.CurrentCarModel);
+            string initialContext = GetPrivateField<string>(plugin, "_activeContextKey");
+            Assert.IsTrue(initialContext.StartsWith("LMU|Porsche 963|", StringComparison.Ordinal));
+
+            // The same model remains the same context even if its livery and trailing punctuation change.
+            status.RawData = new { PlayerNativeTelemetry = new { mVehicleModel = System.Text.Encoding.UTF8.GetBytes("Porsche 963\0") } };
+            SetProperty(status, "CarModel", "Porsche Penske Motorsport");
+            SetProperty(status, "TrackPositionMeters", 110.0);
+            SetProperty(status, "TrackPositionPercent", 0.11);
+            plugin.DataUpdate(pluginManager, ref data);
+
+            Assert.AreEqual("Porsche 963", plugin.CurrentCarModel);
+            Assert.AreEqual(initialContext, GetPrivateField<string>(plugin, "_activeContextKey"));
+            Assert.AreEqual(0.01, plugin.SessionDistanceKm, 0.001);
+        }
+
+        [TestMethod]
         public void DataUpdate_DelegatesTransientResetToResolvedProfile()
         {
             RecordingDistanceProfile profile = new RecordingDistanceProfile
@@ -1126,9 +1155,11 @@ namespace Affinity.Tests
 
         private sealed class TestStatusData : StatusDataBase
         {
+            public object RawData { get; set; }
+
             public override object GetRawDataObject()
             {
-                return null;
+                return RawData;
             }
         }
 
@@ -1163,6 +1194,7 @@ namespace Affinity.Tests
         private sealed class ResolveOnceProfile : IAffinityGameProfile
         {
             public string GetDebugTelemetry(StatusDataBase status) => string.Empty;
+            public string ResolveCarModel(StatusDataBase status, string fallback) => fallback;
             public bool TryGetDistanceCounterMeters(StatusDataBase status, out double meters) { meters = 0.0; return false; }
 
             public string SettingsKey => "test";
